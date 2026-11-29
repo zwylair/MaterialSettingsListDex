@@ -68,6 +68,7 @@ class SettingsCellHookManager(private val paletteManager: PaletteManager) {
         cell.iconView.scaleX = if (isMd3Cell(cell)) FORK_ICON_SCALES[item.id] ?: 1f else 1f
         cell.iconView.scaleY = cell.iconView.scaleX
 
+        applyColors(cell)
         applyLayout(cell)
     }
 
@@ -122,7 +123,7 @@ class SettingsCellHookManager(private val paletteManager: PaletteManager) {
         val colors = if (key == BOT_KEY) palette.bot else palette.forButtonId(key)
 
         ((cell.iconView.parent as? View)?.background as? SettingCell.Background)
-            ?.setColor(colors.bgColor, colors.bgColor, false)
+            ?.setSolidColor(colors.bgColor)
         cell.iconView.setColorFilter(colors.iconColor, PorterDuff.Mode.SRC_IN)
     }
 
@@ -141,3 +142,10 @@ class SettingsCellHookManager(private val paletteManager: PaletteManager) {
         private const val MD3_SUBTITLE_MARGIN = 1
     }
 }
+
+private val hasMonetSetColor by lazy {
+    SettingCell.Background::class.java.declaredMethods.any { it.name == "setColor" && it.parameterCount == 3 }
+}
+
+fun SettingCell.Background.setSolidColor(color: Int) =
+    if (hasMonetSetColor) setColor(color, color, false) else setColor(color, color)

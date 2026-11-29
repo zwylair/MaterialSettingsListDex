@@ -54,7 +54,7 @@ class IconShapeHookManager(private val paletteManager: PaletteManager) {
         val background = imageView.background as? SettingCell.Background ?: return
         val colors = paletteManager.forBaseColor(baseColor)
 
-        background.setColor(colors.bgColor, colors.bgColor, false)
+        background.setSolidColor(colors.bgColor)
         imageView.setColorFilter(colors.iconColor, PorterDuff.Mode.SRC_IN)
     }
 
@@ -113,7 +113,7 @@ class IconShapeHookManager(private val paletteManager: PaletteManager) {
         val iconView = param.thisObject.getFieldValue("iconView") as? ImageView ?: return
         val colors = paletteManager.forBaseColor(param.args[0] as Int)
 
-        background.setColor(colors.bgColor, colors.bgColor, false)
+        background.setSolidColor(colors.bgColor)
         iconView.setColorFilter(colors.iconColor, PorterDuff.Mode.SRC_IN)
         (param.thisObject.getFieldValue("iconLayout") as? View)?.growIcon(withTop = false)
     }
@@ -125,7 +125,7 @@ class IconShapeHookManager(private val paletteManager: PaletteManager) {
         val iconView = badge.getFieldValue("iconView") ?: return
         val colors = paletteManager.forBaseColor(badge.getFieldValue("colorTop") as? Int ?: return)
 
-        background.setColor(colors.bgColor, colors.bgColor, false)
+        background.setSolidColor(colors.bgColor)
         iconView.safeInvoke("setColor", 1, colors.iconColor)
         (badge as? View)?.invalidate()
     }
