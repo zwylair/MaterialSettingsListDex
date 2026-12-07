@@ -5,8 +5,10 @@ import android.text.TextUtils
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import java.lang.reflect.Method
 import java.util.WeakHashMap
 import de.robv.android.xposed.XC_MethodHook.MethodHookParam
+import de.robv.android.xposed.XposedBridge
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R as Res
@@ -23,7 +25,13 @@ class SettingsCellHookManager(private val paletteManager: PaletteManager) {
             val bindView = factoryClazz.findMethodMaxArgs("bindView")!!
             bindView.before { onBindViewBefore(it) }
             bindView.after { onBindViewAfter(it) }
-            factoryClazz.findMethodMaxArgs("of")!!.after { onFactoryOfAfter(it) }
+            factoryClazz.declaredMethods
+                .filter { it.name == "of" && it.parameterCount in 5..7 }
+                .forEach { method ->
+                    method.after { onFactoryOfAfter(it) }
+                    deoptimize(method)
+                }
+            findClass("org.telegram.ui.SettingsActivity")?.findMethod("fillItems", 2)?.let { deoptimize(it) }
 
             val cellClazz = findClass("org.telegram.ui.SettingsActivity\$SettingCell")!!
             cellClazz.findMethodMaxArgs("updateColors")!!.after { applyColors(it.thisObject as SettingCell) }
@@ -32,11 +40,16 @@ class SettingsCellHookManager(private val paletteManager: PaletteManager) {
         }
     }
 
+    private fun deoptimize(method: Method) {
+        runCatching { XposedBridge.deoptimizeMethod(method) }
+            .onFailure { PluginCore.log("Failed to deoptimize ${method.name}:", exception = it) }
+    }
+
     private fun onFactoryOfAfter(param: MethodHookParam) {
-        if (!SettingsState.md3Style || param.args.size != 7) return
+        if (!SettingsState.md3Style) return
         val item = param.result as? UItem ?: return
-        val subtitle = param.args[5] as? CharSequence
-        val value = param.args[6] as? CharSequence
+        val subtitle = param.args.getOrNull(5) as? CharSequence
+        val value = param.args.getOrNull(6) as? CharSequence
 
         when {
             !subtitle.isNullOrEmpty() -> item.subtext = subtitle
