@@ -124,6 +124,7 @@ class PaletteManager {
             13 to COLOR_GOLD,  // MyTON
             25 to COLOR_GOLD,  // Wallet
             15 to COLOR_GOLD,  // Business
+            29 to COLOR_GOLD,  // GiftMarket
             16 to COLOR_GOLD,  // SendAGift
 
             17 to COLOR_CYAN,  // AskAQuestion
@@ -157,6 +158,7 @@ class PaletteManager {
             13 to Color.parseColor("#1BA4ED"),  // MyTON
             25 to Color.parseColor("#1BA4ED"),  // Wallet
             15 to Color.parseColor("#F45255"),  // Telegram Business
+            29 to Color.parseColor("#1796E7"),  // Gift market
             16 to Color.parseColor("#F38B31"),  // Send a Gift
             17 to Color.parseColor("#E89416"),  // AskAQuestion
             18 to Color.parseColor("#1BA4ED"),  // TelegramFAQ

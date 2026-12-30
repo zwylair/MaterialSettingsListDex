@@ -1,9 +1,11 @@
 package org.zwylair.msldex
 
 import de.robv.android.xposed.XC_MethodHook.MethodHookParam
-import org.telegram.tgnet.TLRPC
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.SettingsActivity
+
+val UItem.isAttachMenuBot: Boolean
+    get() = `object`?.javaClass?.name?.endsWith("attachMenuBot") == true
 
 class ListItemsManager {
 
@@ -12,7 +14,7 @@ class ListItemsManager {
         listOf(1, 3, 8),             // Account & Security
         listOf(2, 7, 10),            // Interface
         listOf(5, 6, 9),             // Notifications & Data
-        listOf(11, 12, 13, 25, 15, 16),  // Monetisation
+        listOf(11, 12, 13, 25, 15, 29, 16),  // Monetisation
         listOf(17, 18, 23, 19),      // Info
         listOf(24, 26, 20, 21, 22),  // Experimental & Debug
     )
@@ -86,7 +88,7 @@ class ListItemsManager {
 
         val debloated = ArrayList<UItem>()
         for (item in items) {
-            if (item.`object` is TLRPC.TL_attachMenuBot && SettingsState.debloatWallet) continue
+            if (item.isAttachMenuBot && SettingsState.debloatWallet) continue
             if (item.id in blacklistedIds) continue
             if (isHeader(item)) continue
             debloated.add(item)
@@ -101,7 +103,7 @@ class ListItemsManager {
         for (item in items) {
             if (!isSettingOption(item)) continue
 
-            if (item.`object` is TLRPC.TL_attachMenuBot) {
+            if (item.isAttachMenuBot) {
                 botsList.add(item)
             } else if (item.id != 0) {
                 settingsMap[item.id] = item

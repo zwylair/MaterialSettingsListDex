@@ -12,7 +12,6 @@ import de.robv.android.xposed.XposedBridge
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R as Res
-import org.telegram.tgnet.TLRPC
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.SettingsActivity.SettingCell
 
@@ -34,7 +33,7 @@ class SettingsCellHookManager(private val paletteManager: PaletteManager) {
             findClass("org.telegram.ui.SettingsActivity")?.findMethod("fillItems", 2)?.let { deoptimize(it) }
 
             val cellClazz = findClass("org.telegram.ui.SettingsActivity\$SettingCell")!!
-            cellClazz.findMethodMaxArgs("updateColors")!!.after { applyColors(it.thisObject as SettingCell) }
+            cellClazz.findMethodMaxArgs("updateColors")!!.after { onUpdateColorsAfter(it.thisObject as SettingCell) }
         } catch (e: Throwable) {
             PluginCore.log("SettingsCellHookManager.setupHooks failed:", exception = e)
         }
@@ -67,7 +66,7 @@ class SettingsCellHookManager(private val paletteManager: PaletteManager) {
 
         when {
             item.longValue == 0L -> paletteKeys.remove(cell)
-            item.`object` is TLRPC.TL_attachMenuBot -> paletteKeys[cell] = BOT_KEY
+            item.isAttachMenuBot -> paletteKeys[cell] = BOT_KEY
             else -> paletteKeys[cell] = item.id
         }
     }
@@ -85,6 +84,13 @@ class SettingsCellHookManager(private val paletteManager: PaletteManager) {
         applyLayout(cell)
     }
 
+    private fun onUpdateColorsAfter(cell: SettingCell) {
+        if (!paletteKeys.containsKey(cell)) return
+
+        applyColors(cell)
+        applyLayout(cell)
+    }
+
     private fun isMd3Cell(cell: SettingCell) = SettingsState.md3Style && paletteKeys.containsKey(cell)
 
     private fun applyLayout(cell: SettingCell) {
@@ -94,8 +100,16 @@ class SettingsCellHookManager(private val paletteManager: PaletteManager) {
         val textLayout = cell.getFieldValue("textLayout") as? View ?: return
         val subtitleView = cell.getFieldValue("subtitleView") as? TextView ?: return
 
-        iconLayout.updateParams(if (md3) MD3_ICON_BG_SIZE else ICON_BG_SIZE, if (md3) MD3_ICON_MARGIN else ICON_MARGIN)
-        textLayout.updateParams(null, if (md3 && iconLayout.visibility == View.VISIBLE) MD3_TEXT_MARGIN else TEXT_MARGIN)
+        val large = !md3 && cell.safeInvoke("isLargeIcon", 0) == true
+
+        iconLayout.updateParams(
+            if (md3) MD3_ICON_BG_SIZE else if (large) LARGE_ICON_BG_SIZE else ICON_BG_SIZE,
+            if (md3) MD3_ICON_MARGIN else if (large) LARGE_ICON_MARGIN else ICON_MARGIN,
+        )
+        textLayout.updateParams(
+            null,
+            if (md3 && iconLayout.visibility == View.VISIBLE) MD3_TEXT_MARGIN else if (large) LARGE_TEXT_MARGIN else TEXT_MARGIN,
+        )
 
         (subtitleView.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
             val margin = dp((if (md3) MD3_SUBTITLE_MARGIN else SUBTITLE_MARGIN).toFloat())
@@ -148,6 +162,10 @@ class SettingsCellHookManager(private val paletteManager: PaletteManager) {
         private const val ICON_MARGIN = 18
         private const val TEXT_MARGIN = 18
         private const val SUBTITLE_MARGIN = 4
+
+        private const val LARGE_ICON_BG_SIZE = 36
+        private const val LARGE_ICON_MARGIN = 14
+        private const val LARGE_TEXT_MARGIN = 12
 
         private const val MD3_ICON_BG_SIZE = 34
         private const val MD3_ICON_MARGIN = 15
